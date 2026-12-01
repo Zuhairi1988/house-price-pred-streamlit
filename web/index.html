@@ -5,117 +5,162 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>House Price Predictor</title>
 <meta name="description" content="Estimate house prices with a Random Forest model trained on 14,000+ sales. Runs fully in the browser.">
+<meta name="theme-color" content="#f5efe4">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f7f7f5; --surface: #ffffff; --surface-2: #f0efec; --text: #1c1b19; --muted: #6b6862;
-    --border: #e4e2dd; --accent: #1f8a7a; --accent-soft: #e2f3f0; --bar: #e8a93d;
-    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05); --radius: 14px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #141413; --surface: #1e1d1b; --surface-2: #2a2926; --text: #f2f0ec; --muted: #a29e96;
-      --border: #34322e; --accent: #4cc2b0; --accent-soft: #173330; --bar: #e8a93d;
-      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
-    }
+    --bg: #f5efe4; --paper: #fffaf2; --ink: #2b241e; --muted: #7a6d60; --line: #e6dccb;
+    --terracotta: #b8532f; --terracotta-dark: #9a4324; --forest: #2f5a4c; --forest-soft: #e5ede6;
+    --radius: 6px;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
-  header { padding: 56px 0 24px; }
-  .eyebrow { color: var(--accent); font-weight: 600; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; }
-  h1 { font-size: clamp(30px, 6vw, 42px); line-height: 1.1; margin: 0 0 12px; letter-spacing: -.02em; }
-  .lead { color: var(--muted); margin: 0; max-width: 560px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
-  form.card { margin-top: 28px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 16px; }
-  .field { display: grid; gap: 6px; align-content: start; }
-  .field.half { grid-column: span 2; }
-  label { font-size: 14px; font-weight: 600; }
-  .hint { font-size: 12px; color: var(--muted); font-weight: 400; }
-  input[type=number] { width: 100%; padding: 11px 12px; font-size: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); }
-  input[type=number]:focus { outline: none; border-color: var(--accent); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .serif { font-family: "Fraunces", Georgia, "Times New Roman", serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
 
-  .result { margin-top: 20px; display: grid; gap: 14px; }
-  .price { background: var(--accent-soft); color: var(--accent); border-radius: var(--radius); padding: 20px; }
-  .price small { display: block; font-size: 14px; font-weight: 600; opacity: .85; }
-  .price b { display: block; font-size: clamp(30px, 7vw, 40px); letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 2px 0; }
-  .price span { font-size: 14px; opacity: .85; }
-  .list-title { font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 12px; }
-  .bars { display: grid; grid-template-columns: 170px 1fr 48px; gap: 8px 12px; align-items: center; font-size: 14px; }
-  .track { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
-  .track i { display: block; height: 100%; background: var(--bar); border-radius: 99px; }
-  .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-  .note { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .top .brand { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 18px; color: var(--ink); }
 
-  section.about { border-top: 1px solid var(--border); margin-top: 48px; padding: 36px 0 8px; }
-  section.about h3 { font-size: 20px; margin: 0 0 14px; }
-  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 8px; }
-  .step { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-  .step b { display: block; margin-bottom: 4px; }
-  .step p { margin: 0; color: var(--muted); font-size: 14px; }
-  footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
-  footer a { color: var(--text); }
-  @media (max-width: 600px) {
-    header { padding-top: 36px; }
-    form.card { grid-template-columns: 1fr 1fr; }
-    .bars { grid-template-columns: 120px 1fr 40px; }
+  .layout { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; padding: 56px 0 24px; align-items: start; }
+  .kicker { color: var(--terracotta); font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 14px; }
+  h1 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: clamp(36px, 5.2vw, 58px); line-height: 1.02; letter-spacing: -.02em; margin: 0 0 20px; }
+  h1 em { font-style: italic; color: var(--terracotta); font-weight: 500; }
+  .lead { font-size: 17px; color: var(--muted); margin: 0 0 32px; max-width: 420px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .facts div { padding: 16px 0; }
+  .facts div + div { border-left: 1px solid var(--line); padding-left: 16px; }
+  .facts b { display: block; font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .facts span { font-size: 13px; color: var(--muted); }
+  .about { margin-top: 28px; font-size: 15px; color: var(--muted); }
+  .about p { margin: 0 0 12px; }
+  .about b { color: var(--ink); font-weight: 600; }
+
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 0 var(--line), 0 18px 40px -24px rgba(80,50,20,.35); }
+  form { padding: 28px; display: grid; gap: 20px; }
+  .card-title { font-family: "Fraunces", Georgia, serif; font-size: 22px; font-weight: 600; margin: 0; }
+  .card-sub { font-size: 14px; color: var(--muted); margin: -14px 0 0; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; }
+  .row.four { grid-template-columns: repeat(4, 1fr); }
+  .field { display: grid; gap: 6px; align-content: space-between; }
+  label { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+  .hint { font-weight: 400; color: var(--muted); }
+  select, input[type=number] {
+    width: 100%; padding: 11px 12px; font: inherit; font-size: 16px; color: var(--ink);
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  select {
+    appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b8532f' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 11px center;
+  }
+  select:focus, input[type=number]:focus { outline: none; border-color: var(--terracotta); box-shadow: 0 0 0 3px rgba(184,83,47,.15); }
+  .divider { height: 1px; background: var(--line); margin: 2px 0; }
+  button {
+    padding: 15px; font: inherit; font-size: 16px; font-weight: 600; letter-spacing: .03em;
+    color: #fff; background: var(--terracotta); border: 0; border-radius: var(--radius); cursor: pointer;
+  }
+  button:hover { background: var(--terracotta-dark); }
+  button:focus-visible { outline: 3px solid var(--terracotta); outline-offset: 2px; }
+
+  .result { padding: 0 28px; }
+  .result:empty { display: none; }
+  .estimate { border-top: 1px dashed var(--line); padding: 24px 0 28px; }
+  .estimate small { display: block; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--forest); }
+  .estimate b { display: block; font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: clamp(38px, 6vw, 52px); line-height: 1.1; letter-spacing: -.02em; color: var(--forest); margin: 6px 0 8px; font-variant-numeric: lining-nums tabular-nums; }
+  .estimate span { display: inline-block; font-size: 14px; color: var(--muted); background: var(--forest-soft); padding: 6px 10px; border-radius: 4px; }
+
+  footer { padding: 32px 0 52px; margin-top: 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  footer a { color: var(--terracotta); }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; gap: 32px; padding-top: 36px; }
+    .lead { max-width: none; }
+  }
+  @media (max-width: 520px) {
+    .row.four { grid-template-columns: 1fr 1fr; }
+    form { padding: 20px; }
+    .result { padding: 0 20px; }
+    .facts b { font-size: 22px; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <p class="eyebrow">Regression · Real Estate Analytics</p>
-    <h1>House Price Predictor</h1>
-    <p class="lead">Describe a house and get an estimated price from a Random Forest trained on more than 14,000 property sales in India.</p>
-  </header>
+  <div class="top">
+    <span class="brand">Estimate</span>
+    <span>Real Estate Analytics</span>
+  </div>
 
-  <form class="card" id="form" onsubmit="return false">
-    <div class="field">
-      <label for="bedrooms">Bedrooms</label>
-      <input type="number" id="bedrooms" min="1" max="10" value="3">
+  <div class="layout">
+    <div>
+      <p class="kicker">House Price Prediction</p>
+      <h1>What is this house <em>worth?</em></h1>
+      <p class="lead">Describe the property and get an estimated market price from a Random Forest model trained on real sales in India.</p>
+      <div class="facts">
+        <div><b>14,000+</b><span>house sales</span></div>
+        <div><b>7</b><span>decision trees</span></div>
+        <div><b>0.54</b><span>R² score</span></div>
+      </div>
+      <div class="about">
+        <p><b>Living area</b> and <b>grade</b> drive most of the estimate, together accounting for over 75% of the model's decisions.</p>
+        <p>With an R² of 0.54, the model explains about half of the price variation, so treat the estimate as a rough guide.</p>
+      </div>
     </div>
-    <div class="field">
-      <label for="bathrooms">Bathrooms</label>
-      <input type="number" id="bathrooms" min="0" max="8" step="0.25" value="2">
-    </div>
-    <div class="field">
-      <label for="grade">Grade <span class="hint">(1–13)</span></label>
-      <input type="number" id="grade" min="1" max="13" value="7">
-    </div>
-    <div class="field">
-      <label for="views">Views <span class="hint">(0–4)</span></label>
-      <input type="number" id="views" min="0" max="4" value="0">
-    </div>
-    <div class="field half">
-      <label for="living">Living area <span class="hint">(sq ft)</span></label>
-      <input type="number" id="living" min="300" max="12000" step="50" value="2000">
-    </div>
-    <div class="field half">
-      <label for="above">Area excluding basement <span class="hint">(sq ft)</span></label>
-      <input type="number" id="above" min="300" max="9000" step="50" value="1700">
-    </div>
-    <div class="field half">
-      <label for="basement">Basement area <span class="hint">(sq ft)</span></label>
-      <input type="number" id="basement" min="0" max="5000" step="50" value="300">
-    </div>
-    <div class="field half">
-      <label for="renov">Living area after renovation <span class="hint">(sq ft)</span></label>
-      <input type="number" id="renov" min="300" max="7000" step="50" value="2000">
-    </div>
-  </form>
 
-  <div class="result" id="result" aria-live="polite"></div>
+    <div class="card">
+      <form id="form">
+        <p class="card-title">Property details</p>
+        <p class="card-sub">Fill in the details, then click Predict.</p>
 
-  <section class="about">
-    <h3>How it works</h3>
-    <div class="steps">
-      <div class="step"><b>1 · Data</b><p>14,000+ house sales from the House Prices India dataset, cleaned and imputed.</p></div>
-      <div class="step"><b>2 · Model</b><p>Random Forest Regressor (7 trees, max depth 10) tuned with GridSearchCV.</p></div>
-      <div class="step"><b>3 · Result</b><p>R² of 0.54 on the test set: the model explains about half of the price variation, so treat estimates as a rough guide.</p></div>
+        <div class="row four">
+          <div class="field">
+            <label for="bedrooms">Bedrooms</label>
+            <select id="bedrooms"></select>
+          </div>
+          <div class="field">
+            <label for="bathrooms">Bathrooms</label>
+            <select id="bathrooms"></select>
+          </div>
+          <div class="field">
+            <label for="grade">Grade</label>
+            <select id="grade"></select>
+          </div>
+          <div class="field">
+            <label for="views">Views</label>
+            <select id="views"></select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row">
+          <div class="field">
+            <label for="living">Living area <span class="hint">(sq ft)</span></label>
+            <input type="number" id="living" min="300" max="12000" step="50" value="2000" required>
+          </div>
+          <div class="field">
+            <label for="above">Area excl. basement <span class="hint">(sq ft)</span></label>
+            <input type="number" id="above" min="300" max="9000" step="50" value="1700" required>
+          </div>
+          <div class="field">
+            <label for="basement">Basement area <span class="hint">(sq ft)</span></label>
+            <input type="number" id="basement" min="0" max="5000" step="50" value="300" required>
+          </div>
+          <div class="field">
+            <label for="renov">Renovated living area <span class="hint">(sq ft)</span></label>
+            <input type="number" id="renov" min="300" max="7000" step="50" value="2000" required>
+          </div>
+        </div>
+
+        <button type="submit">Predict price</button>
+      </form>
+      <div class="result" id="result" aria-live="polite"></div>
     </div>
-  </section>
+  </div>
 
   <footer>
     <span>Built with Python &amp; scikit-learn · runs entirely in your browser</span>
@@ -129,38 +174,34 @@
 <script>
 const $ = id => document.getElementById(id);
 const form = $("form"), $result = $("result");
-const num = id => parseFloat($(id).value) || 0;
+
+function fill(id, values, selected) {
+  $(id).innerHTML = values.map(v => `<option value="${v}"${v === selected ? " selected" : ""}>${v}</option>`).join("");
+}
+fill("bedrooms", [1, 2, 3, 4, 5, 6, 7, 8], 3);
+fill("bathrooms", [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6], 2);
+fill("grade", [4, 5, 6, 7, 8, 9, 10, 11, 12, 13], 7);
+fill("views", [0, 1, 2, 3, 4], 0);
 
 // Same column order as training (see MODEL.features)
 const ORDER = ["bathrooms", "grade", "living", "above", "renov", "views", "basement", "bedrooms"];
-const NICE = ["Bathrooms", "Grade", "Living area", "Area excl. basement", "Living area (renovated)", "Views", "Basement area", "Bedrooms"];
+const num = id => parseFloat($(id).value) || 0;
 const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
 
-function render() {
+form.addEventListener("submit", e => {
+  e.preventDefault();
   const r = window.predictHouse(ORDER.map(num));
   const lo = Math.min(...r.perTree), hi = Math.max(...r.perTree);
-  const imp = window.MODEL.importances;
-  const max = Math.max(...imp);
-  const bars = imp.map((v, i) => ({ v, name: NICE[i] }))
-    .sort((a, b) => b.v - a.v)
-    .map(x => `<span>${x.name}</span><span class="track"><i style="width:${x.v / max * 100}%"></i></span><span class="num">${Math.round(x.v * 100)}%</span>`)
-    .join("");
-
   $result.innerHTML = `
-    <div class="price">
+    <div class="estimate">
       <small>Estimated price</small>
       <b>${inr(r.price)}</b>
-      <span>The 7 trees in the forest range from ${inr(lo)} to ${inr(hi)}</span>
-    </div>
-    <div class="card">
-      <p class="list-title">What the model looks at most</p>
-      <div class="bars">${bars}</div>
-      <p class="note">Living area and grade together account for over 75% of the model's decisions.</p>
+      <span>Individual trees range from ${inr(lo)} to ${inr(hi)}</span>
     </div>`;
-}
+});
 
-form.addEventListener("input", render);
-render();
+// Clear the old result when any input changes, so it never shows a stale answer
+form.addEventListener("input", () => { $result.innerHTML = ""; });
 </script>
 </body>
 </html>
