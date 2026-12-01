@@ -23,7 +23,8 @@ st.divider()
 
 model = joblib.load("model.pkl")
 
-x = [[bedrooms,bathrooms,grade,livingarea,areaofthehouse,livingarearenov,numberviews,Areabasement]]
+# Susunan mesti sama macam masa training (model.feature_names_in_)
+x = [[bathrooms,grade,livingarea,areaofthehouse,livingarearenov,numberviews,Areabasement,bedrooms]]
 
 predictbutton = st.button("Predict")
 
