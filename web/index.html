@@ -73,6 +73,8 @@
   .estimate b { display: block; font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: clamp(38px, 6vw, 52px); line-height: 1.1; letter-spacing: -.02em; color: var(--forest); margin: 6px 0 8px; font-variant-numeric: lining-nums tabular-nums; }
   .estimate span { display: inline-block; font-size: 14px; color: var(--muted); background: var(--forest-soft); padding: 6px 10px; border-radius: 4px; }
 
+  .estimate .fine { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+
   footer { padding: 32px 0 52px; margin-top: 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 22px; }
   footer a { color: var(--terracotta); }
 
@@ -186,7 +188,7 @@ fill("views", [0, 1, 2, 3, 4], 0);
 // Same column order as training (see MODEL.features)
 const ORDER = ["bathrooms", "grade", "living", "above", "renov", "views", "basement", "bedrooms"];
 const num = id => parseFloat($(id).value) || 0;
-const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+const rm = n => "RM " + Math.round(n).toLocaleString("en-MY");
 
 form.addEventListener("submit", e => {
   e.preventDefault();
@@ -195,8 +197,9 @@ form.addEventListener("submit", e => {
   $result.innerHTML = `
     <div class="estimate">
       <small>Estimated price</small>
-      <b>${inr(r.price)}</b>
-      <span>Individual trees range from ${inr(lo)} to ${inr(hi)}</span>
+      <b>${rm(r.price)}</b>
+      <span>Individual trees range from ${rm(lo)} to ${rm(hi)}</span>
+      <p class="fine">Shown in RM for illustration, using the dataset's original price values.</p>
     </div>`;
 });
 
